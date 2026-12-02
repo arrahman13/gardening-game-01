@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunnyplot Garden — a cozy gardening game</title>
+<style>
+  :root {
+    --cream: #fff8e7; --cream2: #fdf1d3; --ink: #2e3a24; --green: #4a7c3a;
+    --green-dk: #2f5233; --gold: #e8a13a; --soil: #7a5230; --panel: #fffdf6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dfeec8; }
+  body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: var(--ink); }
+  #app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+  header {
+    height: 54px; flex: 0 0 54px; display: flex; align-items: center; gap: 14px;
+    padding: 0 14px; background: var(--green-dk); color: #f4ffe9;
+  }
+  header h1 { font-size: 21px; margin: 0; letter-spacing: .5px; white-space: nowrap; }
+  header h1 span { color: #ffd97a; }
+  .pill {
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: bold; white-space: nowrap;
+  }
+  .pill.gold { background: #ffd97a; color: #5a3a00; border-color: #c98f1b; }
+  #goalWrap { display: flex; align-items: center; gap: 8px; min-width: 190px; }
+  #goalBar { flex: 1; height: 10px; background: rgba(255,255,255,.2); border-radius: 99px; overflow: hidden; }
+  #goalFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd97a, #ff9d3c); border-radius: 99px; }
+  #goalText { font-size: 12px; white-space: nowrap; }
+  .spacer { flex: 1; }
+  button.hbtn {
+    font: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+    background: #ffd97a; color: #4a2f00; border: 1px solid #c98f1b; border-radius: 8px; padding: 7px 13px;
+  }
+  button.hbtn:hover { filter: brightness(1.06); }
+  button.hbtn.ghost { background: transparent; color: #f4ffe9; border-color: rgba(255,255,255,.5); }
+  main { flex: 1; display: flex; min-height: 0; gap: 10px; padding: 10px; }
+  aside {
+    width: 212px; flex: 0 0 212px; background: var(--panel); border: 2px solid #d9c89a;
+    border-radius: 12px; padding: 10px 12px; overflow-y: auto;
+  }
+  aside h2 { font-size: 15px; margin: 2px 0 8px; color: var(--green-dk); border-bottom: 2px solid #e5d6a8; padding-bottom: 5px; }
+  aside h3 { font-size: 13px; margin: 12px 0 6px; color: var(--green-dk); }
+  .seed {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    font: inherit; font-size: 13px; cursor: pointer; background: var(--cream);
+    border: 2px solid #e0d0a0; border-radius: 9px; padding: 6px 8px; margin-bottom: 6px;
+  }
+  .seed:hover { border-color: var(--green); }
+  .seed.sel { border-color: var(--green); background: #e3f2d8; box-shadow: 0 0 0 2px #9dc88a; }
+  .seed .dot { width: 16px; height: 16px; border-radius: 50%; flex: 0 0 16px; border: 2px solid rgba(0,0,0,.2); }
+  .seed .nm { flex: 1; font-weight: bold; }
+  .seed .nm small { display: block; font-weight: normal; font-size: 11px; color: #6b7a5a; }
+  .seed .ct { font-weight: bold; background: #fff; border: 1px solid #d9c89a; border-radius: 6px; padding: 1px 7px; }
+  .seed .ct.zero { color: #b00; }
+  .tool {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; background: #eef6e4;
+    border: 2px solid #b9d3a2; border-radius: 9px; padding: 7px 9px; margin-bottom: 6px;
+  }
+  .tool.sel { border-color: var(--green); background: #d8ecc6; box-shadow: 0 0 0 2px #9dc88a; }
+  .basketRow { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 2px; }
+  .basketRow b { color: var(--green-dk); }
+  #sellBtn {
+    width: 100%; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+    background: var(--gold); color: #4a2f00; border: 1px solid #c98f1b; border-radius: 8px; padding: 8px; margin-top: 8px;
+  }
+  #sellBtn:disabled { opacity: .45; cursor: default; }
+  .calSeasons { display: flex; gap: 4px; margin-bottom: 8px; }
+  .calSeasons span {
+    flex: 1; text-align: center; font-size: 11px; font-weight: bold; padding: 5px 0;
+    border-radius: 7px; background: #efe6c8; color: #8a7a52;
+  }
+  .calSeasons span.cur { background: var(--green); color: #fff; }
+  .calDays { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .calDays span {
+    text-align: center; font-size: 12px; padding: 5px 0; border-radius: 6px;
+    background: #f2ecd4; border: 1px solid #e0d0a0;
+  }
+  .calDays span.done { background: #cfe3b8; color: #4a6b35; }
+  .calDays span.today { background: var(--gold); color: #4a2f00; font-weight: bold; border-color: #c98f1b; }
+  .note { font-size: 12px; line-height: 1.45; color: #5a6b48; margin: 6px 0 0; }
+  #stage { flex: 1; min-width: 0; position: relative; border-radius: 12px; overflow: hidden; border: 2px solid #b9a06a; background: #bfe3f0; }
+  #game { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+  #toast {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: rgba(47,82,51,.92); color: #fff; font-size: 14px; font-weight: bold;
+    padding: 7px 16px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity .25s;
+    white-space: nowrap;
+  }
+  footer {
+    flex: 0 0 38px; display: flex; align-items: center; gap: 16px; padding: 0 14px;
+    background: var(--cream2); border-top: 2px solid #d9c89a; font-size: 13px;
+  }
+  footer b { color: var(--green-dk); }
+  footer .keys { margin-left: auto; color: #6b7a5a; white-space: nowrap; }
+  #help {
+    position: fixed; inset: 0; background: rgba(30,45,25,.55); display: none;
+    align-items: center; justify-content: center; z-index: 10;
+  }
+  #help.open { display: flex; }
+  #helpCard {
+    background: var(--panel); border-radius: 14px; border: 2px solid #d9c89a;
+    max-width: 520px; padding: 20px 24px; font-size: 14px; line-height: 1.55;
+  }
+  #helpCard h2 { margin: 0 0 8px; color: var(--green-dk); }
+  #helpCard ul { margin: 6px 0; padding-left: 20px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌻 <span>Sunnyplot</span> Garden</h1>
+    <span class="pill" id="dayPill">Day 1 · Spring</span>
+    <span class="pill" id="weatherPill">☀️ Sunny</span>
+    <span class="pill gold" id="coinPill">🪙 40</span>
+    <div id="goalWrap"><span id="goalText">Goal 0 / 500</span><div id="goalBar"><div id="goalFill"></div></div></div>
+    <div class="spacer"></div>
+    <button class="hbtn ghost" id="soundBtn" title="Toggle sound (M)">🔊 Sound</button>
+    <button class="hbtn ghost" id="helpBtn" title="How to play">? Help</button>
+    <button class="hbtn" id="endDayBtn" title="End the day (N)">🌙 End Day (N)</button>
+  </header>
+  <main>
+    <aside id="seedPanel">
+      <h2>🌱 Seed Pouch</h2>
+      <div id="seedList"></div>
+      <h3>🛠️ Tools</h3>
+      <button class="tool" id="toolCan">🪣 Watering Can <span style="margin-left:auto;font-weight:normal">W</span></button>
+      <button class="tool" id="toolHarvest">🧺 Harvest Hands <span style="margin-left:auto;font-weight:normal">H</span></button>
+      <p class="note" id="toolNote">Can in hand: click a bed to water it. Watered beds grow overnight.</p>
+    </aside>
+    <section id="stage">
+      <canvas id="game" aria-label="Sunnyplot Garden: plant seeds, water the beds and harvest crops"></canvas>
+      <div id="toast"></div>
+    </section>
+    <aside id="rightPanel">
+      <h2>📅 Season Calendar</h2>
+      <div class="calSeasons" id="calSeasons"></div>
+      <div class="calDays" id="calDays"></div>
+      <p class="note" id="seasonNote"></p>
+      <h2 style="margin-top:14px">🧺 Harvest Basket</h2>
+      <div id="basketList"></div>
+      <button id="sellBtn">Sell harvest</button>
+      <p class="note">Selling turns your basket into coins. In-season crops sell for +50%.</p>
+    </aside>
+  </main>
+  <footer>
+    <span id="hint"><b>Welcome!</b> Pick a seed on the left, then click an empty bed to plant it.</span>
+    <span class="keys">Keys: 1–6 seeds · W can · H harvest · N end day · M sound</span>
+  </footer>
+</div>
+<div id="help">
+  <div id="helpCard">
+    <h2>🌻 How to play Sunnyplot Garden</h2>
+    <ul>
+      <li><b>Plant:</b> click a seed packet, then click an empty bed. Seeds cost coins.</li>
+      <li><b>Water:</b> pick the watering can (W) and click a bed. Only watered beds grow overnight.</li>
+      <li><b>Harvest:</b> pick Harvest Hands (H) and click a glowing, ready crop — it goes to your basket.</li>
+      <li><b>Sell:</b> sell the basket for coins. Crops in season pay +50%.</li>
+      <li><b>Days &amp; seasons:</b> press End Day (N) to grow the garden. Each season lasts 10 days. Rainy days water every bed for free.</li>
+      <li><b>Goal:</b> earn <b>500 coins before Winter</b> (30 days) to become a Master Gardener.</li>
+    </ul>
+    <p>Fast crops pay little, slow crops pay a lot — and planting what the season rewards beats planting at random. Good luck, gardener!</p>
+    <button class="hbtn" id="helpClose">Got it!</button>
+  </div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
